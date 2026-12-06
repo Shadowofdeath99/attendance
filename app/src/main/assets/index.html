@@ -2154,5 +2154,59 @@
 })();
 </script>
 
+
+<script id="fix-new-member-default-attendance">
+(function() {
+  // منع تعبئة أيام الموظف الجديد كـ "حضور" تلقائياً:
+  // الأيام السابقة ليوم الانضمام تصبح "غياب"، واليوم المحدد وما بعده يظل فارغاً ("")
+  function sanitizeMemberRowCells(rowOrCell, joinDayIndex) {
+    if (!rowOrCell) return;
+    const row = rowOrCell.closest ? rowOrCell.closest("tr") : rowOrCell;
+    if (!row) return;
+    const cells = Array.from(row.querySelectorAll("td, [data-day], [data-col]"));
+    let dayCounter = 0;
+    cells.forEach(cell => {
+      const txt = (cell.textContent || "").trim();
+      const hasPresent = txt === "حضور" || txt === "ح" || cell.dataset.status === "present" || cell.classList.contains("present");
+      if (hasPresent && (cell.dataset.day || cell.tagName === "TD")) {
+        dayCounter++;
+        const isBeforeJoin = typeof joinDayIndex === "number" && dayCounter < joinDayIndex;
+        const targetVal = isBeforeJoin ? "غياب" : "";
+        if (cell.tagName === "INPUT" || cell.tagName === "SELECT") {
+          cell.value = targetVal;
+        } else if (cell.querySelector && cell.querySelector("select, input")) {
+          const ctrl = cell.querySelector("select, input");
+          ctrl.value = targetVal;
+          ctrl.dispatchEvent(new Event("change", { bubbles: true }));
+        } else {
+          cell.textContent = targetVal;
+        }
+        cell.dataset.status = isBeforeJoin ? "absent" : "";
+        cell.classList.remove("bg-green-100", "bg-emerald-100", "text-green-800", "text-emerald-800", "present", "att-present");
+        if (isBeforeJoin) {
+          cell.classList.add("bg-red-100", "text-red-800", "absent", "att-absent");
+        } else {
+          cell.classList.remove("bg-red-100", "text-red-800", "absent", "att-absent");
+        }
+      }
+    });
+  }
+
+  // اعتراض دوال الإضافة الشائعة إذا كانت تملأ الصف بالحضور تلقائياً
+  const originalAppendChild = Node.prototype.appendChild;
+  Node.prototype.appendChild = function(child) {
+    const res = originalAppendChild.call(this, child);
+    try {
+      if (child && child.nodeType === 1 && child.tagName === "TR") {
+        const joinSelect = document.querySelector("select[id*='join'], select[id*='day'], #new-member-day, #joinDay");
+        const joinIdx = joinSelect ? Number(joinSelect.value) : 1;
+        setTimeout(() => sanitizeMemberRowCells(child, joinIdx), 0);
+      }
+    } catch (_) {}
+    return res;
+  };
+})();
+</script>
+
 </body>
 </html>
