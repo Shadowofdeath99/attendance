@@ -170,6 +170,29 @@
             }
         }
     </style>
+
+<style id="android-scroll-fix">
+  html, body {
+    height: auto !important;
+    min-height: 100vh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  /* إصلاح التمرير لجميع النوافذ المنبثقة خاصة نافذة المسح الشامل */
+  [id*="modal"], [id*="Modal"], [class*="modal"], .fixed.inset-0 {
+    overflow-y: auto !important;
+    align-items: flex-start !important;
+    padding-top: 1.5rem !important;
+    padding-bottom: 14rem !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  [id*="modal"] > div, [id*="Modal"] > div, [class*="modal"] > div, .fixed.inset-0 > div {
+    max-height: none !important;
+    margin-top: auto !important;
+    margin-bottom: auto !important;
+  }
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col">
 
