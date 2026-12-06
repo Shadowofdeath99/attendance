@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف نوبتجية الحضور من 1/12 إلى 23/12/2026</title>
+
+    <!-- خط تجوال العربي لوضوح ممتاز في الجداول والهواتف -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- مكتبة Lucide للأيقونات -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- مكتبة xlsx-js-style لتصدير شيت Excel (.xlsx) ملون ومنسق -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* ألوان الحالات: الحضور أخضر واضح والإجازة أحمر واضح والغياب برتقالي */
+        .status-P {
+            background-color: #dcfce7 !important;
+            color: #166534 !important;
+            border-color: #86efac !important;
+        }
+        .status-L {
+            background-color: #fee2e2 !important;
+            color: #991b1b !important;
+            border-color: #fca5a5 !important;
+        }
+        .status-A {
+            background-color: #ffedd5 !important;
+            color: #9a3412 !important;
+            border-color: #fdba74 !important;
+        }
+        .status-S {
+            background-color: #e0e7ff !important;
+            color: #3730a3 !important;
+            border-color: #a5b4fc !important;
+        }
+        .status-R {
+            background-color: #f1f5f9 !important;
+            color: #334155 !important;
+            border-color: #cbd5e1 !important;
+        }
+        .status-EMPTY {
+            background-color: #ffffff;
+            color: #94a3b8;
+        }
+
+        /* تثبيت عمودي م وموظف عند التمرير الأفقي في الجدول الكبير */
+        .sticky-col-index {
+            position: sticky;
+            right: 0;
+            z-index: 20;
+        }
+        .sticky-col-name {
+            position: sticky;
+            right: 44px;
+            z-index: 20;
+            box-shadow: -3px 0 6px -2px rgba(15, 23, 42, 0.08);
+        }
+        thead .sticky-col-index,
+        thead .sticky-col-name,
+        tfoot .sticky-col-index,
+        tfoot .sticky-col-name {
+            z-index: 30;
+        }
+
+        /* شريط تمرير رفيع */
+        .thin-scrollbar::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* تنسيق الطباعة */
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 8mm;
+            }
+            body {
+                background-color: #ffffff !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only-header {
+                display: block !important;
+            }
+            .table-scroll-container {
+                overflow: visible !important;
+            }
+            .sticky-col-index,
+            .sticky-col-name {
+                position: static !important;
+                box-shadow: none !important;
+            }
+            table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+                font-size: 10px !important;
+            }
+            th, td {
+                border: 1px solid #94a3b8 !important;
+                padding: 3px 2px !important;
+            }
+            .status-P {
+                background-color: #dcfce7 !important;
+                color: #166534 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .status-L {
+                background-color: #fee2e2 !important;
+                color: #991b1b !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .status-A {
+                background-color: #ffedd5 !important;
+                color: #9a3412 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .status-S {
+                background-color: #e0e7ff !important;
+                color: #3730a3 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .status-R {
+                background-color: #f1f5f9 !important;
+                color: #334155 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ترويسة خاصة بالطباعة فقط -->
+    <div class="print-only-header hidden mb-3 text-center border-b-2 border-slate-800 pb-2">
+        <h1 class="text-xl font-extrabold text-slate-900">كشف نوبتجية الحضور من 1/12 إلى 23/12/2026</h1>
+        <p id="printOrgTitle" class="text-sm font-bold text-slate-600 mt-0.5">الإدارة العامة / قسم العمليات</p>
+    </div>
+
+    <!-- الشريط العلوي -->
+    <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <!-- العنوان واسم الجهة -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                            <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h1 class="text-base sm:text-xl font-extrabold text-slate-900 truncate">
+                                    نوبتجية الحضور (1/12 - 23/12/2026)
+                                </h1>
+                                <span id="saveBadge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    محفوظ
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <span class="text-[11px] text-slate-500 font-semibold">الجهة:</span>
+                                <input
+                                    id="orgNameInput"
+                                    type="text"
+                                    value="الإدارة العامة / فريق النوبتجية"
+                                    oninput="updateOrgName(this.value)"
+                                    class="text-xs font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 focus:bg-white border border-transparent focus:border-emerald-500 rounded-lg px-2 py-0.5 outline-none transition-colors w-44 sm:w-60"
+                                    placeholder="اكتب اسم القسم أو الجهة..."
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- أزرار سريعة على الهاتف -->
+                    <div class="flex items-center gap-1.5 lg:hidden shrink-0">
+                        <button
+                            type="button"
+                            onclick="exportStyledExcel()"
+                            class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                            title="تصدير شيت Excel ملون"
+                        >
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>Excel</span>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="openWipeModal()"
+                            class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
+                            title="تفريغ البيانات (بكلمة سر)"
+                        >
+                            <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                            <span>تفريغ</span>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="window.print()"
+                            class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 cursor-pointer"
+                            title="طباعة الكشف"
+                        >
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- أدوات التحكم والتصدير -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- تبديل طريقة العرض: جدول الموظف والأيام (1-23) أو تعبئة الهاتف السريعة يوم بيوم -->
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button
+                            id="btnViewTable"
+                            type="button"
+                            onclick="setViewMode('table')"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer bg-white text-slate-900 shadow-xs"
+                        >
+                            <i data-lucide="table-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>الجدول (1 - 23)</span>
+                        </button>
+                        <button
+                            id="btnViewPhone"
+                            type="button"
+                            onclick="setViewMode('phone')"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                        >
+                            <i data-lucide="smartphone" class="w-3.5 h-3.5 text-indigo-600"></i>
+                            <span>تعبئة الهاتف (يوم بيوم)</span>
+                        </button>
+                    </div>
+
+                    <!-- تبديل وضع الحالات: الوضع المبسط (حضور/إجازة/غياب) أو الحالات الخمسة -->
+                    <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                        <button
+                            id="btnChoiceSimple"
+                            type="button"
+                            onclick="setChoiceMode('simple')"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900"
+                            title="الوضع المبسط: حضور أخضر، إجازة حمراء، غياب برتقالي"
+                        >
+                            <i data-lucide="filter" class="w-3.5 h-3.5 text-rose-600"></i>
+                            <span>مبسط (ح/ج/غ)</span>
+                        </button>
+                        <button
+                            id="btnChoiceFive"
+                            type="button"
+                            onclick="setChoiceMode('five')"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-slate-800 text-white shadow-xs"
+                            title="الحالات الخمسة: حضور، إجازة، غياب، نوبتجية، راحة"
+                        >
+                            <span>الحالات الخمسة</span>
+                        </button>
+                    </div>
+
+                    <!-- أزرار الكمبيوتر -->
+                    <div class="hidden lg:flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            onclick="exportStyledExcel()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>حفظ شيت Excel</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onclick="exportCSV()"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition-colors cursor-pointer"
+                            title="تصدير ملف CSV"
+                        >
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                            <span>CSV</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onclick="exportBackupJSON()"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition-colors cursor-pointer"
+                            title="حفظ نسخة احتياطية كاملة JSON"
+                        >
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>نسخة JSON</span>
+                        </button>
+
+                        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold transition-colors cursor-pointer" title="استعادة نسخة JSON">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>استعادة</span>
+                            <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
+                        </label>
+
+                        <button
+                            type="button"
+                            onclick="window.print()"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-colors cursor-pointer"
+                        >
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>طباعة</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onclick="openWipeModal()"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
+                            title="تفريغ البيانات المحمية بكلمة سر"
+                        >
+                            <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                            <span>تفريغ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 space-y-4">
+
+        <!-- شريط إضافة موظف جديد للقائمة الأساسية + ملخص سريع -->
+        <section class="no-print bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                <!-- نموذج إضافة موظف جديد للقائمة الأساسية -->
+                <form onsubmit="handleAddEmployeeFromBar(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 max-w-2xl">
+                    <div class="relative flex-1">
+                        <i data-lucide="user-plus" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input
+                            id="topNewEmployeeInput"
+                            type="text"
+                            placeholder="اكتب اسم الموظف الجديد لإضافته للقائمة الأساسية..."
+                            class="w-full pr-9 pl-3 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 text-sm font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none transition-all"
+                        >
+                    </div>
+                    <button
+                        type="submit"
+                        class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-xs transition-colors cursor-pointer shrink-0"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>إضافة للقائمة</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick="fillAllPresent()"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold transition-colors cursor-pointer shrink-0"
+                        title="تعبئة كل الأيام لجميع الموظفين كـ حضور أخضر لتسهيل تحديد الإجازة والغياب فقط"
+                    >
+                        <i data-lucide="check-check" class="w-4 h-4 text-emerald-600"></i>
+                        <span>الكل حضور (1-23)</span>
+                    </button>
+                </form>
+
+                <!-- بطاقات الإحصاء ودليل الألوان -->
+                <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                    <div class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-200">
+                        الموظفون: <span id="statEmployeesCount" class="font-extrabold text-slate-950">0</span>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-xl status-P border">
+                        حضور (ح): <span id="statPresentCount" class="font-extrabold">0</span>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-xl status-L border">
+                        إجازة (ج): <span id="statLeaveCount" class="font-extrabold">0</span>
+                    </div>
+                    <div class="px-3 py-1.5 rounded-xl status-A border">
+                        غياب (غ): <span id="statAbsentCount" class="font-extrabold">0</span>
+                    </div>
+                    <div id="statShiftBadge" class="px-3 py-1.5 rounded-xl status-S border">
+                        نوبتجية (ن): <span id="statShiftCount" class="font-extrabold">0</span>
+                    </div>
+                    <div id="statRestBadge" class="px-3 py-1.5 rounded-xl status-R border">
+                        راحة (ر): <span id="statRestCount" class="font-extrabold">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شريط توضيحي لوضع الاختيار الحالي -->
+            <div id="choiceModeBanner" class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 text-slate-600 font-semibold">
+                    <i data-lucide="info" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                    <span id="choiceModeDescription">
+                        الوضع الحالي: <strong>الحالات الخمسة</strong> (حضور أخضر، إجازة حمراء، غياب برتقالي، نوبتجية، راحة). اضغط على أي يوم (1 إلى 23) لاختيار الحالة.
+                    </span>
+                </div>
+                <button
+                    type="button"
+                    onclick="toggleChoiceMode()"
+                    class="text-emerald-700 hover:text-emerald-900 font-extrabold underline cursor-pointer"
+                >
+                    تبديل وضع الاختيار
+                </button>
+            </div>
+        </section>
+
+        <!-- العرض الأول: الجدول الرئيسي (الموظف وبجواره الأيام من 1 إلى 23) -->
+        <section id="tableViewSection" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="table-scroll-container overflow-x-auto thin-scrollbar">
+                <table class="w-full border-collapse text-right select-none">
+                    <thead>
+                        <tr class="bg-slate-900 text-white text-xs">
+                            <th class="sticky-col-index bg-slate-900 w-11 min-w-[44px] py-2.5 px-1 text-center font-extrabold border-b border-l border-slate-700">
+                                م
+                            </th>
+                            <th class="sticky-col-name bg-slate-900 min-w-[165px] sm:min-w-[215px] py-2.5 px-3 text-right font-extrabold border-b border-l border-slate-700">
+                                الموظف
+                            </th>
+                            <th id="daysHeaderAnchor" class="hidden"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="rosterTableBody" class="divide-y divide-slate-200 text-xs">
+                        <!-- يتم توليد صفوف الموظفين ديناميكياً -->
+                    </tbody>
+                    <tfoot id="rosterTableFooter" class="bg-slate-100 font-extrabold text-xs border-t-2 border-slate-300">
+                        <!-- يتم توليد صف الإجمالي اليومي ديناميكياً -->
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- العرض الثاني: وضع التعبئة السريعة للهاتف (يوم بيوم: الاسم وبجواره خيارات الحالة) -->
+        <section id="phoneViewSection" class="hidden space-y-3">
+            <!-- شريط اختيار اليوم من 1 إلى 23 ديسمبر -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-xs">
+                <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold text-slate-800">اختر اليوم (1 إلى 23 ديسمبر):</span>
+                        <span id="selectedDayLabel" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                            1 ديسمبر
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button
+                            type="button"
+                            onclick="stepSelectedDay(-1)"
+                            class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                            title="اليوم السابق"
+                        >
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="stepSelectedDay(1)"
+                            class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                            title="اليوم التالي"
+                        >
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="markAllForSelectedDay('P')"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer mr-1"
+                        >
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                            <span>الكل حضور لليوم</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- أزرار الأيام من 1 إلى 23 -->
+                <div id="phoneDaySelector" class="flex items-center gap-1.5 overflow-x-auto thin-scrollbar pb-1">
+                    <!-- يتم إنشاؤها عبر JS -->
+                </div>
+            </div>
+
+            <!-- قائمة الموظفين: الاسم وبجواره أزرار الحالة مباشرة -->
+            <div id="phoneEmployeesList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                <!-- يتم إنشاؤها عبر JS -->
+            </div>
+
+            <!-- بطاقة إضافة موظف جديد مباشرة في وضع الهاتف -->
+            <form onsubmit="handleAddEmployeeFromPhone(event)" class="bg-white rounded-2xl border border-dashed border-emerald-400 p-3 flex items-center gap-2">
+                <input
+                    id="phoneNewEmployeeInput"
+                    type="text"
+                    placeholder="إضافة موظف جديد للقائمة..."
+                    class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-600 text-sm font-bold outline-none"
+                >
+                <button
+                    type="submit"
+                    class="inline-flex items-center gap-1 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer shrink-0"
+                >
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>إضافة</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- أزرار النسخ الاحتياطي والطباعة والتفريغ للهاتف في أسفل الصفحة -->
+        <section class="no-print lg:hidden bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
+            <button
+                type="button"
+                onclick="exportCSV()"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-bold cursor-pointer"
+            >
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>CSV</span>
+            </button>
+            <button
+                type="button"
+                onclick="exportBackupJSON()"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold cursor-pointer"
+            >
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>حفظ JSON</span>
+            </button>
+            <label class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>استعادة</span>
+                <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
+            </label>
+            <button
+                type="button"
+                onclick="openWipeModal()"
+                class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer"
+            >
+                <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+                <span>تفريغ البيانات (بكلمة سر)</span>
+            </button>
+        </section>
+    </main>
+
+    <!-- نافذة اختيار الحالة المنبثقة عند النقر على أي يوم (1 إلى 23) في الجدول -->
+    <div id="statusPickerModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="closeStatusPicker(event)">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-4 space-y-3" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <div>
+                    <h3 id="pickerEmployeeName" class="text-base font-extrabold text-slate-900">اسم الموظف</h3>
+                    <p id="pickerDayInfo" class="text-xs font-bold text-emerald-700 mt-0.5">يوم 1 ديسمبر 2026</p>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeStatusPicker()"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- خيارات الحالات -->
+            <div id="pickerOptionsContainer" class="grid grid-cols-1 gap-2">
+                <!-- يتم إنشاؤها ديناميكياً حسب وضع الاختيار -->
+            </div>
+
+            <!-- إجراءات سريعة إضافية -->
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button
+                    type="button"
+                    onclick="pickStatus('EMPTY')"
+                    class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                    تفريغ اليوم
+                </button>
+                <button
+                    type="button"
+                    onclick="fillRowPresentFromPicker()"
+                    class="flex-1 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-extrabold cursor-pointer"
+                >
+                    تعبئة صفه حضور (1-23)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة "تفريغ" المحمية بكلمة السر 2522619 -->
+    <div id="wipeModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-[1px] flex items-center justify-center p-4" onclick="closeWipeModal()">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-5 space-y-4" onclick="event.stopPropagation()">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="lock-keyhole" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">تفريغ البيانات (محمي بكلمة سر)</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">أدخل كلمة السر لتأكيد عملية التفريغ.</p>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeWipeModal()"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- تنبيه واضح بما سيتم تفريغه -->
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 font-semibold leading-relaxed">
+                <strong>تنبيه:</strong> عملية التفريغ ستؤدي إلى مسح البيانات المحددة أدناه وتحديث التخزين المحلي فوراً. يُنصح بحفظ نسخة JSON أو شيت Excel أولاً إذا رغبت في الاحتفاظ بالبيانات.
+            </div>
+
+            <!-- اختيار نطاق التفريغ -->
+            <div class="space-y-2">
+                <span class="block text-xs font-extrabold text-slate-800">اختر نطاق التفريغ:</span>
+
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                    <input
+                        type="radio"
+                        name="wipeScope"
+                        value="attendance_only"
+                        checked
+                        class="mt-1 accent-rose-600"
+                    >
+                    <div class="text-xs">
+                        <div class="font-extrabold text-slate-900">تفريغ سجلات الأيام (1 إلى 23) فقط</div>
+                        <div class="text-slate-500 mt-0.5">يبقي قائمة أسماء الموظفين كما هي ويفرغ حالات الأيام لتصبح غير محددة.</div>
+                    </div>
+                </label>
+
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-rose-200 bg-rose-50/40 hover:bg-rose-50 cursor-pointer">
+                    <input
+                        type="radio"
+                        name="wipeScope"
+                        value="all_data"
+                        class="mt-1 accent-rose-600"
+                    >
+                    <div class="text-xs">
+                        <div class="font-extrabold text-rose-900">تفريغ الكل بالكامل (بما في ذلك قائمة الموظفين والتخزين)</div>
+                        <div class="text-rose-700 mt-0.5">يمسح جميع الموظفين وسجلات الأيام من التخزين المحلي ويعيد الكشف فارغاً جاهزاً لإدخال قائمة جديدة.</div>
+                    </div>
+                </label>
+            </div>
+
+            <!-- حقل كلمة السر مع زر إظهار/إخفاء -->
+            <form onsubmit="handleConfirmWipe(event)" class="space-y-3">
+                <div>
+                    <label for="wipePasswordInput" class="block text-xs font-extrabold text-slate-800 mb-1.5">
+                        كلمة السر
+                    </label>
+                    <div class="relative">
+                        <input
+                            id="wipePasswordInput"
+                            type="password"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            oninput="clearWipeError()"
+                            placeholder="أدخل كلمة السر..."
+                            class="w-full pr-3 pl-10 py-2.5 rounded-xl border border-slate-300 focus:border-rose-600 focus:ring-2 focus:ring-rose-100 text-sm font-bold text-slate-900 outline-none transition-all"
+                        >
+                        <button
+                            type="button"
+                            onclick="toggleWipePasswordVisibility()"
+                            class="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer"
+                            title="إظهار أو إخفاء كلمة السر"
+                        >
+                            <i id="wipeEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p id="wipeErrorMessage" class="hidden text-xs font-extrabold text-rose-600 mt-1.5 flex items-center gap-1">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>كلمة السر غير صحيحة. يرجى التحقق والمحاولة مرة أخرى.</span>
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button
+                        type="button"
+                        onclick="closeWipeModal()"
+                        class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                    >
+                        إلغاء
+                    </button>
+                    <button
+                        type="submit"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs cursor-pointer"
+                    >
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>تأكيد التفريغ</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- رسالة إشعار عائمة -->
+    <div id="toastNotification" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+        <div class="bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">تم الحفظ</span>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. تعريف الثوابت والأيام (من 1 ديسمبر إلى 23 ديسمبر 2026)
+        // =========================================================================
+        const STORAGE_KEY = 'attendance_roster_dec_1_to_23_2026_v2';
+        const WIPE_PASSWORD = String(2522619);
+
+        const ARABIC_WEEKDAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+        const DAYS_LIST = Array.from({ length: 23 }, (_, i) => {
+            const day = i + 1;
+            // 1 ديسمبر 2026 هو يوم الثلاثاء
+            const dateObj = new Date(2026, 11, day);
+            const weekdayIndex = dateObj.getDay();
+            return {
+                day,
+                dayName: ARABIC_WEEKDAYS[weekdayIndex],
+                isWeekend: weekdayIndex === 5 || weekdayIndex === 6, // الجمعة أو السبت
+                label: `${day}/12`
+            };
+        });
+
+        // تعريف الحالات: الحضور أخضر واضح، الإجازة أحمر واضح، الغياب برتقالي، النوبتجية نيلي، الراحة رمادي
+        const STATUS_META = {
+            P: {
+                code: 'P',
+                symbol: 'ح',
+                name: 'حضور',
+                cssClass: 'status-P',
+                excelBg: 'DCFCE7',
+                excelFg: '166534'
+            },
+            L: {
+                code: 'L',
+                symbol: 'ج',
+                name: 'إجازة',
+                cssClass: 'status-L',
+                excelBg: 'FEE2E2',
+                excelFg: '991B1B'
+            },
+            A: {
+                code: 'A',
+                symbol: 'غ',
+                name: 'غياب',
+                cssClass: 'status-A',
+                excelBg: 'FFEDD5',
+                excelFg: '9A3412'
+            },
+            S: {
+                code: 'S',
+                symbol: 'ن',
+                name: 'نوبتجية',
+                cssClass: 'status-S',
+                excelBg: 'E0E7FF',
+                excelFg: '3730A3'
+            },
+            R: {
+                code: 'R',
+                symbol: 'ر',
+                name: 'راحة',
+                cssClass: 'status-R',
+                excelBg: 'F1F5F9',
+                excelFg: '334155'
+            },
+            EMPTY: {
+                code: 'EMPTY',
+                symbol: '—',
+                name: 'غير محدد',
+                cssClass: 'status-EMPTY',
+                excelBg: 'FFFFFF',
+                excelFg: '94A3B8'
+            }
+        };
+
+        const DEFAULT_EMPLOYEES_NAMES = [
+            'أحمد محمود حسن',
+            'محمد السيد علي',
+            'محمود إبراهيم عبد الله',
+            'مصطفى كمال الدين',
+            'كريم طارق منصور',
+            'يوسف حسن محمد'
+        ];
+
+        // =========================================================================
+        // 2. حالة التطبيق وحفظها واستعادتها
+        // =========================================================================
+        let state = {
+            orgName: 'الإدارة العامة / فريق النوبتجية',
+            viewMode: 'table',          // 'table' | 'phone'
+            choiceMode: 'five',         // 'five' (الحالات الخمسة) | 'simple' (حضور / إجازة / غياب)
+            selectedDay: 1,             // اليوم النشط في وضع تعبئة الهاتف (1..23)
+            employees: []
+        };
+
+        let activePickerTarget = null; // { empId, day }
+
+        function createDaysMap(defaultStatus = 'P') {
+            const map = {};
+            DAYS_LIST.forEach(d => {
+                map[d.day] = defaultStatus;
+            });
+            return map;
+        }
+
+        function createDefaultState() {
+            return {
+                orgName: 'الإدارة العامة / فريق النوبتجية',
+                viewMode: 'table',
+                choiceMode: 'five',
+                selectedDay: 1,
+                employees: DEFAULT_EMPLOYEES_NAMES.map((name, idx) => ({
+                    id: `emp_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                    name,
+                    days: createDaysMap('P')
+                }))
+            };
+        }
+
+        function createEmptyRosterState(keepEmployees = []) {
+            return {
+                orgName: state.orgName || 'الإدارة العامة / فريق النوبتجية',
+                viewMode: state.viewMode || 'table',
+                choiceMode: state.choiceMode || 'five',
+                selectedDay: 1,
+                employees: keepEmployees.map((emp, i) => ({
+                    id: emp.id || `emp_${i}_${Date.now()}`,
+                    name: emp.name,
+                    days: createDaysMap('EMPTY')
+                }))
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    state = createDefaultState();
+                    saveState(false);
+                    return;
+                }
+                const parsed = JSON.parse(raw);
+                if (!parsed || !Array.isArray(parsed.employees)) {
+                    state = createDefaultState();
+                    return;
+                }
+
+                state.orgName = typeof parsed.orgName === 'string' && parsed.orgName.trim()
+                    ? parsed.orgName
+                    : 'الإدارة العامة / فريق النوبتجية';
+                state.viewMode = parsed.viewMode === 'phone' ? 'phone' : 'table';
+                state.choiceMode = parsed.choiceMode === 'simple' ? 'simple' : 'five';
+                state.selectedDay = (typeof parsed.selectedDay === 'number' && parsed.selectedDay >= 1 && parsed.selectedDay <= 23)
+                    ? parsed.selectedDay
+                    : 1;
+
+                state.employees = parsed.employees.map((emp, i) => {
+                    const cleanDays = createDaysMap('EMPTY');
+                    DAYS_LIST.forEach(d => {
+                        const val = emp.days && emp.days[d.day];
+                        if (STATUS_META[val]) {
+                            cleanDays[d.day] = val;
+                        }
+                    });
+                    return {
+                        id: emp.id || `emp_restored_${i}_${Date.now()}`,
+                        name: (emp.name || `موظف ${i + 1}`).trim(),
+                        days: cleanDays
+                    };
+                });
+            } catch (err) {
+                console.error('خطأ أثناء قراءة البيانات المحفوظة:', err);
+                state = createDefaultState();
+            }
+        }
+
+        function saveState(showBadge = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                if (showBadge) {
+                    const badge = document.getElementById('saveBadge');
+                    if (badge) {
+                        badge.classList.remove('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                        badge.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+                        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>جاري الحفظ...';
+                        setTimeout(() => {
+                            badge.classList.remove('bg-amber-50', 'text-amber-800', 'border-amber-200');
+                            badge.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+                            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>محفوظ';
+                        }, 300);
+                    }
+                }
+            } catch (err) {
+                console.error('تعذر حفظ البيانات:', err);
+            }
+        }
+
+        // =========================================================================
+        // 3. إدارة الموظفين وتعديل الحالات
+        // =========================================================================
+        function addEmployee(nameInput) {
+            const trimmed = (nameInput || '').trim();
+            if (!trimmed) {
+                showToast('من فضلك اكتب اسم الموظف أولاً');
+                return false;
+            }
+
+            const newEmp = {
+                id: `emp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                name: trimmed,
+                days: createDaysMap('P')
+            };
+
+            state.employees.push(newEmp);
+            saveState();
+            renderAll();
+            showToast(`تمت إضافة "${trimmed}" للقائمة الأساسية`);
+            return true;
+        }
+
+        function handleAddEmployeeFromBar(e) {
+            e.preventDefault();
+            const input = document.getElementById('topNewEmployeeInput');
+            if (addEmployee(input.value)) {
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function handleAddEmployeeFromInlineRow(e) {
+            e.preventDefault();
+            const input = document.getElementById('inlineNewEmployeeInput');
+            if (addEmployee(input.value)) {
+                input.value = '';
+                const nextInline = document.getElementById('inlineNewEmployeeInput');
+                if (nextInline) nextInline.focus();
+            }
+        }
+
+        function handleAddEmployeeFromPhone(e) {
+            e.preventDefault();
+            const input = document.getElementById('phoneNewEmployeeInput');
+            if (addEmployee(input.value)) {
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function updateEmployeeName(empId, newName) {
+            const emp = state.employees.find(item => item.id === empId);
+            if (!emp) return;
+            const cleaned = (newName || '').trim();
+            if (!cleaned) {
+                showToast('لا يمكن ترك اسم الموظف فارغاً');
+                renderTableBody();
+                return;
+            }
+            if (emp.name !== cleaned) {
+                emp.name = cleaned;
+                saveState();
+                renderPhoneEmployeesList();
+                showToast('تم تحديث اسم الموظف');
+            }
+        }
+
+        function deleteEmployee(empId) {
+            const emp = state.employees.find(item => item.id === empId);
+            if (!emp) return;
+            state.employees = state.employees.filter(item => item.id !== empId);
+            saveState();
+            renderAll();
+            showToast(`تم حذف "${emp.name}" من القائمة`);
+        }
+
+        function setDayStatus(empId, day, statusCode) {
+            const emp = state.employees.find(item => item.id === empId);
+            if (!emp || !STATUS_META[statusCode]) return;
+            emp.days[day] = statusCode;
+            saveState();
+            renderAll();
+        }
+
+        function fillRowPresent(empId) {
+            const emp = state.employees.find(item => item.id === empId);
+            if (!emp) return;
+            DAYS_LIST.forEach(d => {
+                emp.days[d.day] = 'P';
+            });
+            saveState();
+            renderAll();
+            showToast(`تم تعيين جميع أيام (1-23) لـ "${emp.name}" كـ حضور`);
+        }
+
+        function fillAllPresent() {
+            if (state.employees.length === 0) {
+                showToast('أضف موظفاً واحداً على الأقل أولاً');
+                return;
+            }
+            state.employees.forEach(emp => {
+                DAYS_LIST.forEach(d => {
+                    emp.days[d.day] = 'P';
+                });
+            });
+            saveState();
+            renderAll();
+            showToast('تم تعيين جميع الأيام (1 إلى 23) كـ حضور أخضر للجميع');
+        }
+
+        function markAllForSelectedDay(statusCode) {
+            if (state.employees.length === 0) return;
+            const day = state.selectedDay;
+            state.employees.forEach(emp => {
+                emp.days[day] = statusCode;
+            });
+            saveState();
+            renderAll();
+            showToast(`تم تعيين الكل "${STATUS_META[statusCode].name}" ليوم ${day}/12`);
+        }
+
+        function updateOrgName(val) {
+            state.orgName = val;
+            document.getElementById('printOrgTitle').textContent = val || 'الإدارة العامة';
+            saveState();
+        }
+
+        // =========================================================================
+        // 4. أوضاع العرض والاختيار
+        // =========================================================================
+        function setViewMode(mode) {
+            state.viewMode = mode === 'phone' ? 'phone' : 'table';
+            saveState(false);
+            updateViewModeButtons();
+            renderAll();
+        }
+
+        function updateViewModeButtons() {
+            const btnTable = document.getElementById('btnViewTable');
+            const btnPhone = document.getElementById('btnViewPhone');
+            const tableSec = document.getElementById('tableViewSection');
+            const phoneSec = document.getElementById('phoneViewSection');
+
+            if (state.viewMode === 'phone') {
+                btnPhone.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer bg-white text-slate-900 shadow-xs';
+                btnTable.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+                tableSec.classList.add('hidden');
+                phoneSec.classList.remove('hidden');
+            } else {
+                btnTable.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer bg-white text-slate-900 shadow-xs';
+                btnPhone.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+                tableSec.classList.remove('hidden');
+                phoneSec.classList.add('hidden');
+            }
+        }
+
+        function setChoiceMode(mode) {
+            state.choiceMode = mode === 'simple' ? 'simple' : 'five';
+            saveState(false);
+            updateChoiceModeUI();
+            renderPhoneEmployeesList();
+        }
+
+        function toggleChoiceMode() {
+            setChoiceMode(state.choiceMode === 'five' ? 'simple' : 'five');
+        }
+
+        function updateChoiceModeUI() {
+            const btnFive = document.getElementById('btnChoiceFive');
+            const btnSimple = document.getElementById('btnChoiceSimple');
+            const desc = document.getElementById('choiceModeDescription');
+            const shiftBadge = document.getElementById('statShiftBadge');
+            const restBadge = document.getElementById('statRestBadge');
+
+            if (state.choiceMode === 'simple') {
+                btnSimple.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-rose-600 text-white shadow-xs';
+                btnFive.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+                desc.innerHTML = 'الوضع الحالي: <strong>الوضع المبسط</strong> (<strong>حضور</strong> أخضر، <strong>إجازة</strong> حمراء، <strong>غياب</strong> برتقالي).';
+                if (shiftBadge) shiftBadge.classList.add('hidden');
+                if (restBadge) restBadge.classList.add('hidden');
+            } else {
+                btnFive.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-slate-800 text-white shadow-xs';
+                btnSimple.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+                desc.innerHTML = 'الوضع الحالي: <strong>الحالات الخمسة</strong> (<strong>حضور</strong> أخضر، <strong>إجازة</strong> حمراء، <strong>غياب</strong> برتقالي، <strong>نوبتجية</strong>، <strong>راحة</strong>). اضغط على أي يوم (1 إلى 23) لاختيار الحالة.';
+                if (shiftBadge) shiftBadge.classList.remove('hidden');
+                if (restBadge) restBadge.classList.remove('hidden');
+            }
+        }
+
+        // =========================================================================
+        // 5. نافذة اختيار الحالة داخل الجدول
+        // =========================================================================
+        function openStatusPicker(empId, day) {
+            const emp = state.employees.find(item => item.id === empId);
+            const dayObj = DAYS_LIST.find(d => d.day === day);
+            if (!emp || !dayObj) return;
+
+            activePickerTarget = { empId, day };
+
+            document.getElementById('pickerEmployeeName').textContent = emp.name;
+            document.getElementById('pickerDayInfo').textContent = `يوم ${dayObj.day} ديسمبر 2026 (${dayObj.dayName})`;
+
+            const container = document.getElementById('pickerOptionsContainer');
+            const currentStatus = emp.days[day] || 'EMPTY';
+
+            const orderedCodes = state.choiceMode === 'simple'
+                ? ['P', 'L', 'A']
+                : ['P', 'L', 'A', 'S', 'R'];
+
+            let html = orderedCodes.map(code => {
+                const st = STATUS_META[code];
+                const isSelected = currentStatus === code;
+                return `
+                    <button
+                        type="button"
+                        onclick="pickStatus('${code}')"
+                        class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-sm font-extrabold transition-all cursor-pointer ${st.cssClass} ${isSelected ? 'ring-2 ring-slate-900 scale-[1.01]' : 'opacity-95 hover:opacity-100'}"
+                    >
+                        <span class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-white/80 flex items-center justify-center text-sm font-extrabold shadow-2xs">
+                                ${st.symbol}
+                            </span>
+                            <span>${st.name}</span>
+                        </span>
+                        <span class="text-xs font-bold">${isSelected ? 'المحدد حالياً ✓' : 'اختيار'}</span>
+                    </button>
+                `;
+            }).join('');
+
+            if (state.choiceMode === 'simple') {
+                html += `
+                    <button
+                        type="button"
+                        onclick="switchToFiveAndKeepPickerOpen()"
+                        class="w-full py-2 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold cursor-pointer"
+                    >
+                        إظهار باقي الحالات الخمسة (نوبتجية / راحة)
+                    </button>
+                `;
+            }
+
+            container.innerHTML = html;
+            document.getElementById('statusPickerModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function switchToFiveAndKeepPickerOpen() {
+            setChoiceMode('five');
+            if (activePickerTarget) {
+                openStatusPicker(activePickerTarget.empId, activePickerTarget.day);
+            }
+        }
+
+        function pickStatus(code) {
+            if (!activePickerTarget) return;
+            const { empId, day } = activePickerTarget;
+            setDayStatus(empId, day, code);
+            closeStatusPicker();
+        }
+
+        function fillRowPresentFromPicker() {
+            if (!activePickerTarget) return;
+            const { empId } = activePickerTarget;
+            fillRowPresent(empId);
+            closeStatusPicker();
+        }
+
+        function closeStatusPicker() {
+            activePickerTarget = null;
+            document.getElementById('statusPickerModal').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 6. نافذة "تفريغ" المحمية بكلمة السر 2522619
+        // =========================================================================
+        function openWipeModal() {
+            const modal = document.getElementById('wipeModal');
+            const input = document.getElementById('wipePasswordInput');
+            const errEl = document.getElementById('wipeErrorMessage');
+
+            if (input) {
+                input.value = '';
+                input.type = 'password';
+            }
+            if (errEl) {
+                errEl.classList.add('hidden');
+            }
+
+            // ضبط الخيار الافتراضي على تفريغ سجلات الأيام فقط بأمان
+            const defaultRadio = modal.querySelector('input[name="wipeScope"][value="attendance_only"]');
+            if (defaultRadio) defaultRadio.checked = true;
+
+            const eyeIcon = document.getElementById('wipeEyeIcon');
+            if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => input && input.focus(), 50);
+        }
+
+        function closeWipeModal() {
+            document.getElementById('wipeModal').classList.add('hidden');
+            clearWipeError();
+        }
+
+        function toggleWipePasswordVisibility() {
+            const input = document.getElementById('wipePasswordInput');
+            const eyeIcon = document.getElementById('wipeEyeIcon');
+            if (!input) return;
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function clearWipeError() {
+            const errEl = document.getElementById('wipeErrorMessage');
+            const input = document.getElementById('wipePasswordInput');
+            if (errEl) errEl.classList.add('hidden');
+            if (input) input.classList.remove('border-rose-500', 'ring-2', 'ring-rose-100');
+        }
+
+        function handleConfirmWipe(e) {
+            e.preventDefault();
+            const input = document.getElementById('wipePasswordInput');
+            const errEl = document.getElementById('wipeErrorMessage');
+            const entered = (input ? input.value : '').trim();
+
+            if (entered !== WIPE_PASSWORD) {
+                if (errEl) errEl.classList.remove('hidden');
+                if (input) {
+                    input.classList.add('border-rose-500', 'ring-2', 'ring-rose-100');
+                    input.focus();
+                    input.select();
+                }
+                return;
+            }
+
+            const selectedScopeInput = document.querySelector('input[name="wipeScope"]:checked');
+            const scope = selectedScopeInput ? selectedScopeInput.value : 'attendance_only';
+
+            if (scope === 'all_data') {
+                state = createEmptyRosterState([]);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                renderAll();
+                closeWipeModal();
+                showToast('تم تفريغ جميع البيانات وقائمة الموظفين بنجاح');
+            } else {
+                state = createEmptyRosterState(state.employees);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                renderAll();
+                closeWipeModal();
+                showToast('تم تفريغ سجلات الأيام (1 إلى 23) مع الإبقاء على قائمة الموظفين');
+            }
+        }
+
+        // =========================================================================
+        // 7. بناء الواجهة والجدول (الموظف وبجواره الأيام من 1 إلى 23)
+        // =========================================================================
+        function renderTableHeader() {
+            const theadRow = document.querySelector('#tableViewSection thead tr');
+            if (!theadRow) return;
+
+            let thHtml = `
+                <th class="sticky-col-index bg-slate-900 w-11 min-w-[44px] py-2.5 px-1 text-center font-extrabold border-b border-l border-slate-700">
+                    م
+                </th>
+                <th class="sticky-col-name bg-slate-900 min-w-[165px] sm:min-w-[215px] py-2.5 px-3 text-right font-extrabold border-b border-l border-slate-700">
+                    الموظف
+                </th>
+            `;
+
+            DAYS_LIST.forEach(d => {
+                const weekendBg = d.isWeekend ? 'bg-slate-800 text-amber-300' : 'bg-slate-900 text-white';
+                thHtml += `
+                    <th class="${weekendBg} min-w-[46px] sm:min-w-[50px] py-1.5 px-1 text-center border-b border-l border-slate-700">
+                        <div class="text-xs font-extrabold leading-tight">${d.day}</div>
+                        <div class="text-[10px] font-semibold opacity-80 leading-tight mt-0.5">${d.dayName}</div>
+                    </th>
+                `;
+            });
+
+            thHtml += `
+                <th class="bg-emerald-950 text-emerald-200 min-w-[44px] py-2 px-1 text-center font-extrabold border-b border-l border-slate-700" title="إجمالي أيام الحضور">
+                    ح
+                </th>
+                <th class="bg-rose-950 text-rose-200 min-w-[44px] py-2 px-1 text-center font-extrabold border-b border-l border-slate-700" title="إجمالي أيام الإجازة">
+                    ج
+                </th>
+                <th class="bg-amber-950 text-amber-200 min-w-[44px] py-2 px-1 text-center font-extrabold border-b border-l border-slate-700" title="إجمالي أيام الغياب">
+                    غ
+                </th>
+                <th class="no-print bg-slate-900 text-slate-300 min-w-[76px] py-2 px-1 text-center font-extrabold border-b border-slate-700">
+                    إجراءات
+                </th>
+            `;
+
+            theadRow.innerHTML = thHtml;
+        }
+
+        function renderTableBody() {
+            const tbody = document.getElementById('rosterTableBody');
+            if (!tbody) return;
+
+            let rowsHtml = '';
+
+            state.employees.forEach((emp, idx) => {
+                let pCount = 0;
+                let lCount = 0;
+                let aCount = 0;
+
+                let dayCellsHtml = '';
+                DAYS_LIST.forEach(d => {
+                    const code = emp.days[d.day] || 'EMPTY';
+                    const st = STATUS_META[code] || STATUS_META.EMPTY;
+
+                    if (code === 'P') pCount++;
+                    else if (code === 'L') lCount++;
+                    else if (code === 'A') aCount++;
+
+                    const symbolText = code === 'EMPTY' ? '—' : st.symbol;
+                    const weekendRing = d.isWeekend && code === 'EMPTY' ? 'bg-slate-50' : '';
+
+                    dayCellsHtml += `
+                        <td class="p-0.5 border-l border-slate-200 text-center ${weekendRing}">
+                            <button
+                                type="button"
+                                onclick="openStatusPicker('${emp.id}', ${d.day})"
+                                class="w-full h-9 rounded-lg border font-extrabold text-xs flex items-center justify-center transition-transform active:scale-95 cursor-pointer ${st.cssClass}"
+                                title="${emp.name} - يوم ${d.day}/12 (${st.name}) - اضغط لتغيير الحالة"
+                            >
+                                ${symbolText}
+                            </button>
+                        </td>
+                    `;
+                });
+
+                const safeName = escapeHtml(emp.name);
+
+                rowsHtml += `
+                    <tr class="hover:bg-slate-50/70 transition-colors">
+                        <td class="sticky-col-index bg-white text-center font-extrabold text-slate-600 border-l border-slate-200 py-1.5 px-1">
+                            ${idx + 1}
+                        </td>
+                        <td class="sticky-col-name bg-white border-l border-slate-200 py-1 px-2">
+                            <input
+                                type="text"
+                                value="${safeName}"
+                                onchange="updateEmployeeName('${emp.id}', this.value)"
+                                class="w-full bg-transparent hover:bg-slate-100 focus:bg-white border border-transparent focus:border-emerald-500 rounded-lg px-1.5 py-1 text-xs sm:text-sm font-bold text-slate-900 outline-none"
+                                title="اضغط لتعديل اسم الموظف"
+                            >
+                        </td>
+                        ${dayCellsHtml}
+                        <td class="text-center font-extrabold text-emerald-800 bg-emerald-50/70 border-l border-slate-200">
+                            ${pCount}
+                        </td>
+                        <td class="text-center font-extrabold text-rose-800 bg-rose-50/70 border-l border-slate-200">
+                            ${lCount}
+                        </td>
+                        <td class="text-center font-extrabold text-orange-900 bg-orange-50/70 border-l border-slate-200">
+                            ${aCount}
+                        </td>
+                        <td class="no-print text-center py-1 px-1">
+                            <div class="inline-flex items-center justify-center gap-1">
+                                <button
+                                    type="button"
+                                    onclick="fillRowPresent('${emp.id}')"
+                                    class="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 cursor-pointer"
+                                    title="تعبئة كل أيام الموظف (1-23) كـ حضور"
+                                >
+                                    <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="deleteEmployee('${emp.id}')"
+                                    class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 cursor-pointer"
+                                    title="حذف الموظف من القائمة"
+                                >
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // صف إضافة موظف جديد مباشرة في نهاية قائمة الموظفين
+            const emptyDayPlaceholders = DAYS_LIST.map(() =>
+                `<td class="border-l border-slate-200 bg-slate-50/60 text-center text-slate-300 text-[11px]">•</td>`
+            ).join('');
+
+            rowsHtml += `
+                <tr class="no-print bg-emerald-50/40">
+                    <td class="sticky-col-index bg-emerald-50 text-center font-extrabold text-emerald-700 border-l border-slate-200 py-2">
+                        +
+                    </td>
+                    <td class="sticky-col-name bg-emerald-50 border-l border-slate-200 py-1.5 px-2">
+                        <form onsubmit="handleAddEmployeeFromInlineRow(event)" class="flex items-center gap-1.5">
+                            <input
+                                id="inlineNewEmployeeInput"
+                                type="text"
+                                placeholder="إضافة موظف جديد هنا..."
+                                class="w-full bg-white border border-emerald-300 focus:border-emerald-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 placeholder:font-normal placeholder:text-slate-400 outline-none"
+                            >
+                            <button
+                                type="submit"
+                                class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer shrink-0"
+                                title="إضافة الموظف للقائمة"
+                            >
+                                إضافة
+                            </button>
+                        </form>
+                    </td>
+                    ${emptyDayPlaceholders}
+                    <td colspan="4" class="text-center text-[11px] font-bold text-slate-500 px-2">
+                        اكتب الاسم واضغط إضافة أو Enter
+                    </td>
+                </tr>
+            `;
+
+            tbody.innerHTML = rowsHtml;
+            lucide.createIcons();
+        }
+
+        function renderTableFooter() {
+            const tfoot = document.getElementById('rosterTableFooter');
+            if (!tfoot) return;
+
+            let dayTotalsHtml = '';
+            DAYS_LIST.forEach(d => {
+                let presentToday = 0;
+                state.employees.forEach(emp => {
+                    if (emp.days[d.day] === 'P') presentToday++;
+                });
+                dayTotalsHtml += `
+                    <td class="py-2 px-1 text-center font-extrabold text-emerald-800 bg-emerald-50 border-l border-slate-200">
+                        ${presentToday}
+                    </td>
+                `;
+            });
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td class="sticky-col-index bg-slate-100 py-2 px-1 text-center border-l border-slate-200"></td>
+                    <td class="sticky-col-name bg-slate-100 py-2 px-3 text-right font-extrabold text-slate-800 border-l border-slate-200">
+                        إجمالي الحضور اليومي
+                    </td>
+                    ${dayTotalsHtml}
+                    <td colspan="4" class="bg-slate-100 text-center text-[11px] text-slate-600 px-2">
+                        الفترة: 1/12 - 23/12/2026
+                    </td>
+                </tr>
+            `;
+        }
+
+        // =========================================================================
+        // 8. بناء وضع التعبئة السريعة للهاتف (يوم بيوم)
+        // =========================================================================
+        function renderPhoneDaySelector() {
+            const container = document.getElementById('phoneDaySelector');
+            const label = document.getElementById('selectedDayLabel');
+            if (!container) return;
+
+            const activeDayObj = DAYS_LIST.find(d => d.day === state.selectedDay) || DAYS_LIST[0];
+            if (label) {
+                label.textContent = `يوم ${activeDayObj.day} ديسمبر (${activeDayObj.dayName})`;
+            }
+
+            container.innerHTML = DAYS_LIST.map(d => {
+                const isSelected = d.day === state.selectedDay;
+                const activeClasses = isSelected
+                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                    : (d.isWeekend
+                        ? 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+                        : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100');
+
+                return `
+                    <button
+                        type="button"
+                        onclick="selectPhoneDay(${d.day})"
+                        class="flex flex-col items-center justify-center min-w-[48px] py-1.5 px-2 rounded-xl border transition-all cursor-pointer shrink-0 ${activeClasses}"
+                    >
+                        <span class="text-xs font-extrabold leading-none">${d.day}</span>
+                        <span class="text-[10px] font-semibold mt-1 opacity-85 leading-none">${d.dayName.slice(0, 3)}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectPhoneDay(day) {
+            state.selectedDay = day;
+            saveState(false);
+            renderPhoneDaySelector();
+            renderPhoneEmployeesList();
+        }
+
+        function stepSelectedDay(delta) {
+            let next = state.selectedDay + delta;
+            if (next < 1) next = 23;
+            if (next > 23) next = 1;
+            selectPhoneDay(next);
+        }
+
+        function renderPhoneEmployeesList() {
+            const listEl = document.getElementById('phoneEmployeesList');
+            if (!listEl) return;
+
+            const day = state.selectedDay;
+            const codesToShow = state.choiceMode === 'simple'
+                ? ['P', 'L', 'A']
+                : ['P', 'L', 'A', 'S', 'R'];
+
+            listEl.innerHTML = state.employees.map((emp, idx) => {
+                const currentCode = emp.days[day] || 'EMPTY';
+                const currentMeta = STATUS_META[currentCode] || STATUS_META.EMPTY;
+
+                const buttonsHtml = codesToShow.map(code => {
+                    const st = STATUS_META[code];
+                    const isActive = currentCode === code;
+                    return `
+                        <button
+                            type="button"
+                            onclick="setDayStatus('${emp.id}', ${day}, '${code}')"
+                            class="px-2.5 py-2 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${st.cssClass} ${isActive ? 'ring-2 ring-slate-900 scale-[1.03]' : 'opacity-85 hover:opacity-100'}"
+                        >
+                            ${st.symbol} ${st.name}
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 text-xs font-extrabold flex items-center justify-center shrink-0">
+                                    ${idx + 1}
+                                </span>
+                                <span class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(emp.name)}</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-lg border text-[11px] font-extrabold shrink-0 ${currentMeta.cssClass}">
+                                ${currentMeta.name}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            ${buttonsHtml}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 9. تحديث الإحصائيات العامة
+        // =========================================================================
+        function renderStats() {
+            let p = 0, l = 0, a = 0, s = 0, r = 0;
+
+            state.employees.forEach(emp => {
+                DAYS_LIST.forEach(d => {
+                    const code = emp.days[d.day];
+                    if (code === 'P') p++;
+                    else if (code === 'L') l++;
+                    else if (code === 'A') a++;
+                    else if (code === 'S') s++;
+                    else if (code === 'R') r++;
+                });
+            });
+
+            document.getElementById('statEmployeesCount').textContent = state.employees.length;
+            document.getElementById('statPresentCount').textContent = p;
+            document.getElementById('statLeaveCount').textContent = l;
+            document.getElementById('statAbsentCount').textContent = a;
+
+            const shiftEl = document.getElementById('statShiftCount');
+            const restEl = document.getElementById('statRestCount');
+            if (shiftEl) shiftEl.textContent = s;
+            if (restEl) restEl.textContent = r;
+        }
+
+        function renderAll() {
+            renderStats();
+            renderTableBody();
+            renderTableFooter();
+            renderPhoneDaySelector();
+            renderPhoneEmployeesList();
+        }
+
+        // =========================================================================
+        // 10. تصدير شيت Excel ملون (.xlsx)، CSV، ونسخة JSON
+        // =========================================================================
+        function exportStyledExcel() {
+            try {
+                if (typeof XLSX === 'undefined' || !XLSX.utils) {
+                    showToast('تعذر تحميل مكتبة Excel، تحقق من الاتصال بالإنترنت');
+                    return;
+                }
+                if (state.employees.length === 0) {
+                    showToast('القائمة فارغة، أضف موظفين أولاً');
+                    return;
+                }
+
+                const ws = {};
+                const totalCols = 2 + DAYS_LIST.length + 3;
+
+                const thinBorder = {
+                    top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                    bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                    left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                    right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+                };
+
+                const headerBorder = {
+                    top: { style: 'medium', color: { rgb: '1E293B' } },
+                    bottom: { style: 'medium', color: { rgb: '1E293B' } },
+                    left: { style: 'thin', color: { rgb: '475569' } },
+                    right: { style: 'thin', color: { rgb: '475569' } }
+                };
+
+                // الصف 0: العنوان الرئيسي
+                const titleStyle = {
+                    fill: { patternType: 'solid', fgColor: { rgb: '0F172A' } },
+                    font: { name: 'Cairo', sz: 14, bold: true, color: { rgb: 'FFFFFF' } },
+                    alignment: { horizontal: 'center', vertical: 'center' }
+                };
+                for (let c = 0; c < totalCols; c++) {
+                    ws[XLSX.utils.encode_cell({ r: 0, c })] = {
+                        v: c === 0 ? 'كشف نوبتجية الحضور من 1/12 إلى 23/12/2026' : '',
+                        t: 's',
+                        s: titleStyle
+                    };
+                }
+
+                // الصف 1: اسم الجهة ودليل الألوان
+                const subStyle = {
+                    fill: { patternType: 'solid', fgColor: { rgb: 'ECFDF5' } },
+                    font: { name: 'Cairo', sz: 10, bold: true, color: { rgb: '065F46' } },
+                    alignment: { horizontal: 'center', vertical: 'center' },
+                    border: { bottom: { style: 'medium', color: { rgb: '10B981' } } }
+                };
+                const subText = `${state.orgName || 'الإدارة العامة'}  |  ح = حضور (أخضر)  |  ج = إجازة (أحمر)  |  غ = غياب (برتقالي)  |  ن = نوبتجية  |  ر = راحة`;
+                for (let c = 0; c < totalCols; c++) {
+                    ws[XLSX.utils.encode_cell({ r: 1, c })] = {
+                        v: c === 0 ? subText : '',
+                        t: 's',
+                        s: subStyle
+                    };
+                }
+
+                // الصف 2: ترويسة الأعمدة
+                const headerRow = 2;
+                const baseHeaderStyle = {
+                    fill: { patternType: 'solid', fgColor: { rgb: '1E293B' } },
+                    font: { name: 'Cairo', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+                    alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+                    border: headerBorder
+                };
+
+                ws[XLSX.utils.encode_cell({ r: headerRow, c: 0 })] = { v: 'م', t: 's', s: baseHeaderStyle };
+                ws[XLSX.utils.encode_cell({ r: headerRow, c: 1 })] = {
+                    v: 'الموظف',
+                    t: 's',
+                    s: { ...baseHeaderStyle, alignment: { horizontal: 'right', vertical: 'center' } }
+                };
+
+                DAYS_LIST.forEach((d, idx) => {
+                    const colIdx = 2 + idx;
+                    ws[XLSX.utils.encode_cell({ r: headerRow, c: colIdx })] = {
+                        v: `${d.day}\n${d.dayName}`,
+                        t: 's',
+                        s: {
+                            fill: { patternType: 'solid', fgColor: { rgb: d.isWeekend ? '334155' : '1E293B' } },
+                            font: { name: 'Cairo', sz: 10, bold: true, color: { rgb: d.isWeekend ? 'FDE68A' : 'FFFFFF' } },
+                            alignment: { horizontal: 'center', vertical: 'center', wrapText: true },
+                            border: headerBorder
+                        }
+                    };
+                });
+
+                const summaryCols = [
+                    { label: 'حضور', bg: '166534', fg: 'FFFFFF' },
+                    { label: 'إجازة', bg: '991B1B', fg: 'FFFFFF' },
+                    { label: 'غياب', bg: '9A3412', fg: 'FFFFFF' }
+                ];
+                summaryCols.forEach((sc, sIdx) => {
+                    const colIdx = 2 + DAYS_LIST.length + sIdx;
+                    ws[XLSX.utils.encode_cell({ r: headerRow, c: colIdx })] = {
+                        v: sc.label,
+                        t: 's',
+                        s: {
+                            fill: { patternType: 'solid', fgColor: { rgb: sc.bg } },
+                            font: { name: 'Cairo', sz: 10, bold: true, color: { rgb: sc.fg } },
+                            alignment: { horizontal: 'center', vertical: 'center' },
+                            border: headerBorder
+                        }
+                    };
+                });
+
+                const dailyPresent = {};
+                DAYS_LIST.forEach(d => { dailyPresent[d.day] = 0; });
+
+                state.employees.forEach((emp, empIdx) => {
+                    const rIdx = headerRow + 1 + empIdx;
+                    let pCnt = 0, lCnt = 0, aCnt = 0;
+
+                    ws[XLSX.utils.encode_cell({ r: rIdx, c: 0 })] = {
+                        v: empIdx + 1,
+                        t: 'n',
+                        s: {
+                            fill: { patternType: 'solid', fgColor: { rgb: 'FFFFFF' } },
+                            font: { name: 'Cairo', sz: 10, bold: true, color: { rgb: '334155' } },
+                            alignment: { horizontal: 'center', vertical: 'center' },
+                            border: thinBorder
+                        }
+                    };
+
+                    ws[XLSX.utils.encode_cell({ r: rIdx, c: 1 })] = {
+                        v: emp.name,
+                        t: 's',
+                        s: {
+                            fill: { patternType: 'solid', fgColor: { rgb: 'FFFFFF' } },
+                            font: { name: 'Cairo', sz: 11, bold: true, color: { rgb: '0F172A' } },
+                            alignment: { horizontal: 'right', vertical: 'center' },
+                            border: thinBorder
+                        }
+                    };
+
+                    DAYS_LIST.forEach((d, dIdx) => {
+                        const colIdx = 2 + dIdx;
+                        const code = emp.days[d.day] || 'EMPTY';
+                        const st = STATUS_META[code] || STATUS_META.EMPTY;
+
+                        if (code === 'P') { pCnt++; dailyPresent[d.day]++; }
+                        else if (code === 'L') lCnt++;
+                        else if (code === 'A') aCnt++;
+
+                        ws[XLSX.utils.encode_cell({ r: rIdx, c: colIdx })] = {
+                            v: code === 'EMPTY' ? '' : st.symbol,
+                            t: 's',
+                            s: {
+                                fill: { patternType: 'solid', fgColor: { rgb: st.excelBg } },
+                                font: { name: 'Cairo', sz: 11, bold: true, color: { rgb: st.excelFg } },
+                                alignment: { horizontal: 'center', vertical: 'center' },
+                                border: thinBorder
+                            }
+                        };
+                    });
+
+                    const empSums = [
+                        { val: pCnt, bg: 'DCFCE7', fg: '166534' },
+                        { val: lCnt, bg: 'FEE2E2', fg: '991B1B' },
+                        { val: aCnt, bg: 'FFEDD5', fg: '9A3412' }
+                    ];
+
+                    empSums.forEach((es, idxSum) => {
+                        const colIdx = 2 + DAYS_LIST.length + idxSum;
+                        ws[XLSX.utils.encode_cell({ r: rIdx, c: colIdx })] = {
+                            v: es.val,
+                            t: 'n',
+                            s: {
+                                fill: { patternType: 'solid', fgColor: { rgb: es.bg } },
+                                font: { name: 'Cairo', sz: 11, bold: true, color: { rgb: es.fg } },
+                                alignment: { horizontal: 'center', vertical: 'center' },
+                                border: thinBorder
+                            }
+                        };
+                    });
+                });
+
+                const footRow = headerRow + 1 + state.employees.length;
+                const footStyle = {
+                    fill: { patternType: 'solid', fgColor: { rgb: 'F1F5F9' } },
+                    font: { name: 'Cairo', sz: 10, bold: true, color: { rgb: '0F172A' } },
+                    alignment: { horizontal: 'center', vertical: 'center' },
+                    border: headerBorder
+                };
+
+                ws[XLSX.utils.encode_cell({ r: footRow, c: 0 })] = { v: '', t: 's', s: footStyle };
+                ws[XLSX.utils.encode_cell({ r: footRow, c: 1 })] = {
+                    v: 'إجمالي الحضور اليومي',
+                    t: 's',
+                    s: { ...footStyle, alignment: { horizontal: 'right', vertical: 'center' } }
+                };
+
+                DAYS_LIST.forEach((d, dIdx) => {
+                    const colIdx = 2 + dIdx;
+                    ws[XLSX.utils.encode_cell({ r: footRow, c: colIdx })] = {
+                        v: dailyPresent[d.day],
+                        t: 'n',
+                        s: {
+                            ...footStyle,
+                            fill: { patternType: 'solid', fgColor: { rgb: 'DCFCE7' } },
+                            font: { name: 'Cairo', sz: 10, bold: true, color: { rgb: '166534' } }
+                        }
+                    };
+                });
+
+                for (let s = 0; s < 3; s++) {
+                    ws[XLSX.utils.encode_cell({ r: footRow, c: 2 + DAYS_LIST.length + s })] = { v: '', t: 's', s: footStyle };
+                }
+
+                ws['!ref'] = XLSX.utils.encode_range({
+                    s: { r: 0, c: 0 },
+                    e: { r: footRow, c: totalCols - 1 }
+                });
+                ws['!merges'] = [
+                    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+                    { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }
+                ];
+                ws['!views'] = [{ rightToLeft: true }];
+
+                const colsW = [{ wch: 6 }, { wch: 28 }];
+                DAYS_LIST.forEach(() => colsW.push({ wch: 7 }));
+                colsW.push({ wch: 9 }, { wch: 9 }, { wch: 9 });
+                ws['!cols'] = colsW;
+
+                const rowsH = [{ hpt: 28 }, { hpt: 22 }, { hpt: 30 }];
+                for (let i = 0; i < state.employees.length; i++) rowsH.push({ hpt: 23 });
+                rowsH.push({ hpt: 24 });
+                ws['!rows'] = rowsH;
+
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'نوبتجية 1-23 ديسمبر');
+                XLSX.writeFile(wb, 'كشف_نوبتجية_الحضور_1_الى_23_ديسمبر_2026.xlsx');
+                showToast('تم حفظ شيت Excel الملون بنجاح');
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء تصدير ملف Excel');
+            }
+        }
+
+        function exportCSV() {
+            const headers = ['م', 'الموظف', ...DAYS_LIST.map(d => `${d.day}/12`), 'حضور', 'إجازة', 'غياب'];
+            const lines = [headers.join(',')];
+
+            state.employees.forEach((emp, idx) => {
+                let p = 0, l = 0, a = 0;
+                const dayCells = DAYS_LIST.map(d => {
+                    const code = emp.days[d.day] || 'EMPTY';
+                    if (code === 'P') p++;
+                    else if (code === 'L') l++;
+                    else if (code === 'A') a++;
+                    return code === 'EMPTY' ? '' : STATUS_META[code].symbol;
+                });
+                const safeName = `"${String(emp.name).replace(/"/g, '""')}"`;
+                lines.push([idx + 1, safeName, ...dayCells, p, l, a].join(','));
+            });
+
+            const bom = '\uFEFF';
+            const blob = new Blob([bom + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'كشف_نوبتجية_الحضور_1_الى_23_ديسمبر_2026.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير ملف CSV بنجاح');
+        }
+
+        function exportBackupJSON() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                period: '2026-12-01 to 2026-12-23',
+                state
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'نسخة_نوبتجية_1_الى_23_ديسمبر_2026.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('تم حفظ النسخة الاحتياطية JSON');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    const restored = data.state || data;
+                    if (!restored || !Array.isArray(restored.employees)) {
+                        showToast('ملف النسخة غير صالح');
+                        return;
+                    }
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(restored));
+                    loadState();
+                    syncInputsFromState();
+                    updateViewModeButtons();
+                    updateChoiceModeUI();
+                    renderAll();
+                    showToast('تمت استعادة البيانات بنجاح');
+                } catch (err) {
+                    showToast('تعذر قراءة الملف');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // =========================================================================
+        // 11. أدوات مساعدة وتشغيل التطبيق
+        // =========================================================================
+        function syncInputsFromState() {
+            const orgInput = document.getElementById('orgNameInput');
+            const printOrg = document.getElementById('printOrgTitle');
+            if (orgInput) orgInput.value = state.orgName;
+            if (printOrg) printOrg.textContent = state.orgName;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            const msgEl = document.getElementById('toastMessage');
+            if (!toast || !msgEl) return;
+
+            msgEl.textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-3');
+            }, 2500);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            syncInputsFromState();
+            renderTableHeader();
+            updateViewModeButtons();
+            updateChoiceModeUI();
+            renderAll();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
