@@ -1995,5 +1995,164 @@
             lucide.createIcons();
         });
     </script>
+
+<script id="dynamic-date-range-init">
+(function() {
+  const STORAGE_KEY = "lajna_custom_date_range_v1";
+  const DEFAULT_START = "2026-12-01";
+  const DEFAULT_END = "2026-12-23";
+
+  function parseISO(str) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((str || "").trim());
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  function formatISO(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function buildDates(startStr, endStr) {
+    const a = parseISO(startStr) || parseISO(DEFAULT_START);
+    const b = parseISO(endStr) || parseISO(DEFAULT_END);
+    const start = a <= b ? a : b;
+    const end = a <= b ? b : a;
+    const out = [];
+    const cur = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+    let guard = 0;
+    while (cur <= last && guard < 3660) {
+      const y = cur.getFullYear();
+      const m = cur.getMonth() + 1;
+      const day = cur.getDate();
+      out.push({
+        index: out.length + 1,
+        iso: formatISO(cur),
+        day,
+        month: m,
+        year: y,
+        shortDate: `${day}/${m}`,
+        fullDate: `${day}/${m}/${y}`
+      });
+      cur.setDate(cur.getDate() + 1);
+      guard++;
+    }
+    return out;
+  }
+
+  function readRange() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const obj = JSON.parse(saved);
+        if (obj && obj.start && obj.end) return obj;
+      }
+    } catch (_) {}
+    return { start: DEFAULT_START, end: DEFAULT_END };
+  }
+
+  function writeRange(range) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(range)); } catch (_) {}
+  }
+
+  function applyRange(range) {
+    const dates = buildDates(range.start, range.end);
+    window.ROSTER_DATE_RANGE = range;
+    window.ROSTER_DATES = dates;
+
+    const startInput = document.getElementById("roster-start-date");
+    const endInput = document.getElementById("roster-end-date");
+    const summary = document.getElementById("roster-range-summary");
+    if (startInput) startInput.value = range.start;
+    if (endInput) endInput.value = range.end;
+    if (summary && dates.length) {
+      summary.textContent = `إجمالي الأيام: ${dates.length} (${dates[0].fullDate} ➔ ${dates[dates.length - 1].fullDate})`;
+    }
+
+    // تحديث قوائم اختيار الأيام
+    document.querySelectorAll("select").forEach(sel => {
+      const opts = Array.from(sel.options);
+      const isDaySelect = opts.length >= 20 && opts.length <= 35 &&
+        opts.some(o => o.value === "1" || o.value === "1/12" || o.textContent.includes("1/12") || o.textContent.includes("يوم 1"));
+      if (isDaySelect) {
+        const prevIdx = sel.selectedIndex;
+        sel.innerHTML = "";
+        dates.forEach((d, idx) => {
+          const opt = document.createElement("option");
+          opt.value = String(idx + 1);
+          opt.dataset.date = d.fullDate;
+          opt.dataset.iso = d.iso;
+          opt.textContent = `${d.fullDate} (يوم ${idx + 1})`;
+          sel.appendChild(opt);
+        });
+        if (prevIdx >= 0 && prevIdx < dates.length) sel.selectedIndex = prevIdx;
+      }
+    });
+
+    // تحديث رؤوس الجدول التي تعرض أرقام الأيام 1..23 أو تواريخ 1/12..23/12
+    document.querySelectorAll("th, .day-header, [data-day]").forEach(el => {
+      const txt = (el.textContent || "").trim();
+      const numMatch = /^(\d{1,2})$/.exec(txt);
+      if (numMatch) {
+        const idx = Number(numMatch[1]) - 1;
+        if (idx >= 0 && idx < dates.length) {
+          el.title = dates[idx].fullDate;
+          el.dataset.fullDate = dates[idx].fullDate;
+        }
+      }
+    });
+  }
+
+  function mountBar() {
+    if (document.getElementById("custom-date-range-bar")) return;
+    const host = document.createElement("div");
+    host.innerHTML = `<div id="custom-date-range-bar" dir="rtl" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;margin:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-family:'Cairo',sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.06);">
+  <span style="font-weight:700;color:#0f172a;font-size:14px;">🗓️ نطاق النوبتجية المرن:</span>
+  <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#334155;font-weight:600;">
+    من تاريخ:
+    <input type="date" id="roster-start-date" value="2026-12-01" style="padding:6px 8px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a;font-size:13px;" />
+  </label>
+  <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#334155;font-weight:600;">
+    إلى تاريخ:
+    <input type="date" id="roster-end-date" value="2026-12-23" style="padding:6px 8px;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a;font-size:13px;" />
+  </label>
+  <button type="button" id="apply-roster-range-btn" style="background:#059669;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer;">
+    تطبيق النطاق وحفظه
+  </button>
+  <span id="roster-range-summary" style="font-size:12px;color:#475569;font-weight:600;"></span>
+</div>`;
+    const bar = host.firstElementChild;
+    const mainTarget = document.querySelector("main, .container, #app, body");
+    if (mainTarget === document.body) {
+      document.body.insertBefore(bar, document.body.firstChild);
+    } else if (mainTarget) {
+      mainTarget.insertBefore(bar, mainTarget.firstChild);
+    }
+
+    const current = readRange();
+    applyRange(current);
+
+    document.getElementById("apply-roster-range-btn").addEventListener("click", function() {
+      const s = document.getElementById("roster-start-date").value || DEFAULT_START;
+      const e = document.getElementById("roster-end-date").value || DEFAULT_END;
+      const next = { start: s, end: e };
+      writeRange(next);
+      applyRange(next);
+      window.dispatchEvent(new CustomEvent("rosterRangeChanged", { detail: { range: next, dates: window.ROSTER_DATES } }));
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountBar);
+  } else {
+    mountBar();
+  }
+})();
+</script>
+
 </body>
 </html>
