@@ -2480,5 +2480,259 @@
 })();
 </script>
 
+
+<script id="fix-absence-gha-and-hd-canvas-export">
+(function() {
+  const ABS_CHAR = "غ";
+  const PRESENT_CHAR = "حضور";
+  const REST_CHAR = "راحة";
+
+  function normalizeAbsentTextInDom() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.parentElement && !n.parentElement.closest("script, style")) {
+        nodes.push(n);
+      }
+    }
+    nodes.forEach(tn => {
+      const val = (tn.nodeValue || "").trim();
+      if (val === "خ" || val === "غياب") {
+        tn.nodeValue = ABS_CHAR;
+      }
+    });
+
+    // استبدال أي عنصر يأخذ لوناً أحمر وداخله "خ" أو "غياب" ليصبح "غ"
+    document.querySelectorAll("td, button, span, div").forEach(el => {
+      if (el.children.length === 0) {
+        const txt = (el.textContent || "").trim();
+        const bg = window.getComputedStyle(el).backgroundColor || "";
+        const isRedCell =
+          txt === "خ" ||
+          txt === "غياب" ||
+          el.dataset.status === "absent" ||
+          el.dataset.status === "غياب" ||
+          el.classList.contains("absent") ||
+          /rgb\(\s*(2[0-5]\d|1[5-9]\d),\s*([0-9]{1,2}|1[0-1]\d),\s*([0-9]{1,2}|1[0-1]\d)\s*\)/i.test(bg);
+
+        if (isRedCell && (txt === "خ" || txt === "غياب" || txt === "غ")) {
+          el.textContent = ABS_CHAR;
+          el.dataset.status = "غياب";
+        }
+      }
+    });
+  }
+
+  function sanitizeStorageAbsent(obj) {
+    if (!obj || typeof obj !== "object") return obj;
+    if (Array.isArray(obj)) {
+      return obj.map(sanitizeStorageAbsent);
+    }
+    for (const k of Object.keys(obj)) {
+      const v = obj[k];
+      if (v === "خ" || v === "غياب" || v === "absent") {
+        obj[k] = ABS_CHAR;
+      } else if (v && typeof v === "object") {
+        sanitizeStorageAbsent(v);
+      }
+    }
+    return obj;
+  }
+
+  const origSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(key, value) {
+    try {
+      if (typeof value === "string" && (value.includes("خ") || value.includes("غياب") || value.includes("absent"))) {
+        const parsed = JSON.parse(value);
+        value = JSON.stringify(sanitizeStorageAbsent(parsed));
+      }
+    } catch (_) {}
+    return origSetItem.call(this, key, value);
+  };
+
+  function buildHighResRosterImage() {
+    normalizeAbsentTextInDom();
+
+    const tables = Array.from(document.querySelectorAll("table"));
+    const mainTable = tables.sort((a, b) => b.rows.length - a.rows.length)[0];
+
+    const headers = [];
+    const rowsData = [];
+
+    if (mainTable && mainTable.rows.length > 0) {
+      Array.from(mainTable.rows).forEach((tr, rIdx) => {
+        const cells = Array.from(tr.cells).map(td => {
+          let txt = (td.textContent || "").trim();
+          if (txt === "خ" || txt === "غياب") txt = ABS_CHAR;
+          const bg = window.getComputedStyle(td).backgroundColor || "";
+          let cellType = "normal";
+          if (txt === ABS_CHAR || /rgb\(\s*(2[0-5]\d|1[5-9]\d),\s*([0-9]{1,2}|1[0-1]\d),\s*([0-9]{1,2}|1[0-1]\d)\s*\)/i.test(bg)) {
+            cellType = "absent";
+          } else if (txt === PRESENT_CHAR || txt === "ح" || /rgb\(\s*([0-9]{1,2}|1[0-3]\d),\s*(1[6-9]\d|2[0-5]\d),/i.test(bg)) {
+            cellType = "present";
+          } else if (txt === REST_CHAR || /rgb\(\s*2[0-3]\d,\s*2[0-3]\d,\s*2[0-4]\d\s*\)/i.test(bg)) {
+            cellType = "rest";
+          }
+          return { text: txt, type: cellType };
+        });
+        if (rIdx === 0) {
+          headers.push(...cells);
+        } else if (cells.length > 0) {
+          rowsData.push(cells);
+        }
+      });
+    }
+
+    const colCount = Math.max(
+      headers.length,
+      ...rowsData.map(r => r.length),
+      2
+    );
+
+    const colWidth = 110;
+    const firstColWidth = 190;
+    const rowHeight = 52;
+    const headerHeight = 64;
+    const titleHeight = 84;
+    const pad = 24;
+
+    const totalWidth = pad * 2 + firstColWidth + Math.max(1, colCount - 1) * colWidth;
+    const totalHeight = pad * 2 + titleHeight + headerHeight + Math.max(1, rowsData.length) * rowHeight;
+
+    const scale = 3;
+    const canvas = document.createElement("canvas");
+    canvas.width = totalWidth * scale;
+    canvas.height = totalHeight * scale;
+
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+    ctx.direction = "rtl";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // خلفية بيضاء نقية
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, totalWidth, totalHeight);
+
+    // عنوان النوبتجية
+    const rangeTxt = (window.ROSTER_DATE_RANGE && window.ROSTER_DATE_RANGE.start && window.ROSTER_DATE_RANGE.end)
+      ? ` (${window.ROSTER_DATE_RANGE.start} إلى ${window.ROSTER_DATE_RANGE.end})`
+      : "";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "bold 24px 'Cairo', sans-serif";
+    ctx.fillText("جدول النوبتجية الكامل - اللجنة والجهاز" + rangeTxt, totalWidth / 2, pad + 38);
+
+    const startX = pad;
+    const startY = pad + titleHeight;
+
+    function getX(cIdx) {
+      if (cIdx === 0) return startX + totalWidth - pad * 2 - firstColWidth;
+      return startX + totalWidth - pad * 2 - firstColWidth - cIdx * colWidth;
+    }
+    function getW(cIdx) {
+      return cIdx === 0 ? firstColWidth : colWidth;
+    }
+
+    // رسم صف الرأس
+    for (let c = 0; c < colCount; c++) {
+      const x = getX(c);
+      const w = getW(c);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(x, startY, w, headerHeight);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x, startY, w, headerHeight);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 16px 'Cairo', sans-serif";
+      const hText = (headers[c] && headers[c].text) ? headers[c].text : (c === 0 ? "الاسم / اليوم" : `يوم ${c}`);
+      ctx.fillText(hText, x + w / 2, startY + headerHeight / 2);
+    }
+
+    // رسم الصفوف
+    rowsData.forEach((rowCells, rIdx) => {
+      const y = startY + headerHeight + rIdx * rowHeight;
+      for (let c = 0; c < colCount; c++) {
+        const cell = rowCells[c] || { text: "", type: "normal" };
+        const x = getX(c);
+        const w = getW(c);
+
+        let bgColor = "#ffffff";
+        let txtColor = "#0f172a";
+        let outText = cell.text;
+
+        if (cell.type === "absent" || outText === "خ" || outText === "غياب" || outText === ABS_CHAR) {
+          bgColor = "#fee2e2";
+          txtColor = "#b91c1c";
+          outText = ABS_CHAR;
+        } else if (cell.type === "present" || outText === PRESENT_CHAR) {
+          bgColor = "#dcfce7";
+          txtColor = "#15803d";
+        } else if (cell.type === "rest" || outText === REST_CHAR) {
+          bgColor = "#e2e8f0";
+          txtColor = "#334155";
+        } else if (c === 0) {
+          bgColor = "#f8fafc";
+          txtColor = "#0f172a";
+        }
+
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(x, y, w, rowHeight);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(x, y, w, rowHeight);
+
+        ctx.fillStyle = txtColor;
+        ctx.font = c === 0 ? "bold 16px 'Cairo', sans-serif" : "bold 17px 'Cairo', sans-serif";
+        ctx.fillText(outText, x + w / 2, y + rowHeight / 2);
+      }
+    });
+
+    const dataUrl = canvas.toDataURL("image/png", 1.0);
+    const fileName = `roster_hd_${Date.now()}.png`;
+
+    if (window.AndroidSaver && typeof window.AndroidSaver.saveBase64File === "function") {
+      window.AndroidSaver.saveBase64File(dataUrl, fileName);
+      if (typeof window.showSaveBanner === "function") {
+        window.showSaveBanner(fileName, "تم تصدير صورة النوبتجية عالية الدقة إلى مجلد التنزيلات (Downloads)");
+      } else {
+        alert("تم حفظ صورة النوبتجية عالية الدقة باسم: " + fileName + " في مجلد التنزيلات (Downloads)");
+      }
+    } else {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = fileName;
+      a.click();
+    }
+  }
+
+  window.exportRosterHDImage = buildHighResRosterImage;
+
+  // ربط أزرار تصدير الصورة تلقائياً بالدالة المباشرة عالية الدقة
+  document.addEventListener("click", function(e) {
+    const btn = e.target.closest("button, a");
+    if (!btn) return;
+    const t = (btn.textContent || "").trim();
+    if (t.includes("صورة") || t.includes("HD") || t.includes("PNG") || t.includes("تصدير صورة")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      buildHighResRosterImage();
+    }
+  }, true);
+
+  const obs = new MutationObserver(() => normalizeAbsentTextInDom());
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      normalizeAbsentTextInDom();
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  } else {
+    normalizeAbsentTextInDom();
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+
 </body>
 </html>
