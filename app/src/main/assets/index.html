@@ -2411,5 +2411,74 @@
 })();
 </script>
 
+
+<script id="android-export-bridge-fix">
+(function() {
+  // توحيد اسم الجسر ليعمل سواء استُدعي بـ AndroidSaver أو AndroidFileSaver
+  if (window.AndroidSaver && !window.AndroidFileSaver) {
+    window.AndroidFileSaver = window.AndroidSaver;
+  }
+
+  function showSaveBanner(fileName, extraNote) {
+    let banner = document.getElementById("save-location-toast");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "save-location-toast";
+      banner.dir = "rtl";
+      banner.style.cssText = "position:fixed;bottom:18px;left:12px;right:12px;z-index:999999;background:#065f46;color:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 10px 25px rgba(0,0,0,.35);font-family:'Cairo',sans-serif;font-size:14px;line-height:1.6;border:2px solid #34d399;";
+      document.body.appendChild(banner);
+    }
+    banner.innerHTML = `
+      <div style="font-weight:800;font-size:15px;margin-bottom:4px;">✅ تم حفظ الملف بنجاح</div>
+      <div>📄 <b>اسم الملف:</b> <span dir="ltr">${fileName}</span></div>
+      <div>📂 <b>مكان الحفظ:</b> مجلد التنزيلات في الهاتف (<b>Downloads</b>)</div>
+      ${extraNote ? `<div style="font-size:12px;color:#a7f3d0;margin-top:4px;">${extraNote}</div>` : ""}
+      <button type="button" onclick="this.parentElement.remove()" style="margin-top:8px;background:#fff;color:#065f46;border:none;border-radius:6px;padding:4px 12px;font-weight:700;cursor:pointer;">إغلاق</button>
+    `;
+  }
+
+  function sendBase64ToAndroid(dataUrl, fileName) {
+    if (window.AndroidSaver && typeof window.AndroidSaver.saveBase64File === "function") {
+      window.AndroidSaver.saveBase64File(dataUrl, fileName);
+      showSaveBanner(fileName, "افتح تطبيق (مدير الملفات / Files) ➔ التنزيلات (Downloads)");
+      return true;
+    }
+    return false;
+  }
+
+  // اعتراض أي رابط تحميل <a download="..."> وتحويله لحفظ مباشر في الأندرويد
+  const origAnchorClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function() {
+    const fileName = this.getAttribute("download") || ("attendance_export_" + Date.now() + ".png");
+    const href = this.href || "";
+
+    if (href.startsWith("data:")) {
+      if (sendBase64ToAndroid(href, fileName)) return;
+    } else if (href.startsWith("blob:")) {
+      fetch(href)
+        .then(r => r.blob())
+        .then(blob => {
+          const reader = new FileReader();
+          reader.onloadend = function() {
+            if (!sendBase64ToAndroid(reader.result, fileName)) {
+              origAnchorClick.call(this);
+            }
+          };
+          reader.readAsDataURL(blob);
+        })
+        .catch(() => origAnchorClick.call(this));
+      return;
+    }
+    return origAnchorClick.call(this);
+  };
+
+  // اعتراض canvas.toDataURL عند تصدير الصور عالية الدقة
+  window.saveRosterCanvasToAndroid = function(canvas, fileName) {
+    const dataUrl = canvas.toDataURL("image/png", 1.0);
+    sendBase64ToAndroid(dataUrl, fileName || ("roster_" + Date.now() + ".png"));
+  };
+})();
+</script>
+
 </body>
 </html>
