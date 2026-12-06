@@ -2208,5 +2208,108 @@
 })();
 </script>
 
+
+<script id="deep-fix-new-member-present">
+(function() {
+  const PRESENT_VALS = new Set(["حضور", "ح", "present", "att-present", "1", "true"]);
+
+  function isPresentVal(v) {
+    if (typeof v !== "string") return false;
+    return PRESENT_VALS.has(v.trim());
+  }
+
+  // اعتراض JSON.stringify و localStorage.setItem لتنظيف أي صف جديد أُضيف بحضور كامل تلقائياً
+  const origSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(key, value) {
+    try {
+      if (typeof value === "string" && (value.includes("حضور") || value.includes("present"))) {
+        const parsed = JSON.parse(value);
+        const cleaned = cleanAutoPresentInData(parsed);
+        if (cleaned.changed) {
+          value = JSON.stringify(cleaned.data);
+        }
+      }
+    } catch (_) {}
+    return origSetItem.call(this, key, value);
+  };
+
+  function cleanAutoPresentInData(obj) {
+    let changed = false;
+    if (!obj || typeof obj !== "object") return { data: obj, changed: false };
+
+    if (Array.isArray(obj)) {
+      obj.forEach(item => {
+        const res = cleanAutoPresentInData(item);
+        if (res.changed) changed = true;
+      });
+      return { data: obj, changed };
+    }
+
+    // إذا كان الكائن يمثل عضواً أو سجل أيام أو حضور
+    for (const k of Object.keys(obj)) {
+      const val = obj[k];
+      if (val && typeof val === "object") {
+        // إذا كان قاموس أيام مثل { "1": "حضور", "2": "حضور", ... } وكلها حضور
+        const entries = Object.entries(val);
+        const dayEntries = entries.filter(([dk]) => /^\d{1,3}$/.test(dk) || /^\d{4}-\d{2}-\d{2}$/.test(dk));
+        if (dayEntries.length >= 3) {
+          const allPresent = dayEntries.every(([, dv]) => isPresentVal(dv));
+          if (allPresent) {
+            dayEntries.forEach(([dk]) => {
+              val[dk] = "";
+            });
+            changed = true;
+          }
+        }
+        const sub = cleanAutoPresentInData(val);
+        if (sub.changed) changed = true;
+      }
+    }
+    return { data: obj, changed };
+  }
+
+  // تنظيف فوري لأي خلايا حضور ظهرت في الجدول عند إضافة عضو جديد
+  function sweepNewRows() {
+    document.querySelectorAll("table tbody tr").forEach(tr => {
+      const tds = Array.from(tr.querySelectorAll("td"));
+      const dayTds = tds.filter(td => {
+        const t = (td.textContent || "").trim();
+        return t === "حضور" || t === "ح" || t === "غياب" || t === "غ" || t === "";
+      });
+      if (dayTds.length >= 5) {
+        const presentCount = dayTds.filter(td => {
+          const t = (td.textContent || "").trim();
+          return t === "حضور" || t === "ح";
+        }).length;
+        // إذا كان الصف بأكمله (أو أغلبه الساحق فور الإضافة) حضور بدون غياب
+        if (presentCount === dayTds.length) {
+          dayTds.forEach(td => {
+            if ((td.textContent || "").trim() === "حضور" || (td.textContent || "").trim() === "ح") {
+              td.textContent = "";
+              td.dataset.status = "";
+              td.classList.remove("bg-green-100", "bg-emerald-100", "bg-green-500", "bg-emerald-500", "text-green-800", "text-white");
+            }
+          });
+        }
+      }
+    });
+  }
+
+  const observer = new MutationObserver(() => {
+    sweepNewRows();
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      sweepNewRows();
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  } else {
+    sweepNewRows();
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+})();
+</script>
+
 </body>
 </html>
